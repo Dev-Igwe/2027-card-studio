@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight-gold">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e1a" id="metaThemeColor" />
+  <title>Happy New Year | Card Studio</title>
+  <meta name="description" content="Create, theme, and send animated New Year cards with balloons, confetti, templates, and 76+ curated messages." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+  <div class="stars-layer" id="starsLayer" aria-hidden="true"></div>
+  <div class="balloon-layer" id="balloonLayer" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" aria-hidden="true">✨</div>
+        <span id="brandTitle">New Year Studio</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-pill" id="btnSound" type="button" title="Toggle pop & chime sounds" aria-label="Toggle sound">🔇 <span class="hide-xs">Sound</span></button>
+        <button class="icon-pill" id="btnMotion" type="button" title="Toggle balloons & stars" aria-label="Toggle animations">🎈 <span class="hide-xs">Balloons</span></button>
+        <button class="icon-pill" id="btnCookieJar" type="button" title="Cookies & browser session settings">🍪 <span class="hide-xs" id="cookieNavLabel">Cookies</span></button>
+      </div>
+    </header>
+
+    <div class="received-banner" id="receivedBanner">
+      <div>
+        <strong id="receivedTitle">🎁 Someone sent you a New Year card!</strong>
+        <div class="received-sub" id="receivedSub">Pop a few balloons, save it, or send one back.</div>
+      </div>
+      <div class="inline-actions">
+        <button class="btn btn-primary btn-sm" id="btnSendBack" type="button">Send One Back ↩️</button>
+        <button class="btn btn-secondary btn-sm" id="btnSaveReceived" type="button">Save Card</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="countdown-pill" id="countdownPill">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="countdownText">Counting down...</span>
+      </div>
+      <h1>Send a <span class="grad-text">New Year Card</span> that actually pops.</h1>
+      <p>Pick a random theme, write your own wish or roll from 76+ curated messages and smart templates, then share a link or save the card as an image. Tap any floating balloon to pop it.</p>
+      <div class="hero-quick">
+        <button class="btn btn-primary" id="btnCelebrate" type="button">🎉 Launch Balloons & Confetti</button>
+        <button class="btn btn-secondary" id="btnSurpriseAll" type="button">🎲 Surprise Me (Theme + Message)</button>
+      </div>
+    </section>
+
+    <section class="theme-ribbon" aria-label="Card themes">
+      <div class="ribbon-head">
+        <span class="section-label">Pick a theme (<span id="themeNameDisplay">Midnight Gold</span>)</span>
+        <button class="btn btn-secondary btn-sm" id="btnRandomTheme" type="button">🎲 Random Theme</button>
+      </div>
+      <div class="theme-scroll" id="themeScroll"></div>
+    </section>
+
+    <main class="studio">
+      <section class="card-stage" aria-label="Live card preview">
+        <article class="greeting-card" id="greetingCard">
+          <div class="card-sparkle-orb" aria-hidden="true"></div>
+          <div class="card-sparkle-orb two" aria-hidden="true"></div>
+
+          <div class="card-inner">
+            <div class="card-top">
+              <span class="card-badge" id="cardBadge">✨ Happy New Year</span>
+              <span class="card-year-big" id="cardYear">2027</span>
+            </div>
+            <div class="card-to">To <span id="previewTo">My Favorite Human</span>,</div>
+            <div class="card-message" id="previewMsg"></div>
+          </div>
+
+          <div class="card-bottom">
+            <div>
+              <div class="card-signoff" id="previewSignoff">With love & good vibes,</div>
+              <div class="card-sender" id="previewFrom">Igwe</div>
+            </div>
+            <div class="card-stamp">
+              🎈 Pop-verified<br />
+              <span id="cardThemeTag">Midnight Gold</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="card-caption">
+          <span id="popCounter">Balloons popped: 0</span>
+          <span id="cardCounterLabel">76 messages loaded</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Card composer">
+        <div class="row-2">
+          <div class="field">
+            <label for="inputTo">Recipient (To)</label>
+            <input class="input" id="inputTo" type="text" maxlength="40" placeholder="e.g. Chidi, Sarah, Team" />
+          </div>
+          <div class="field">
+            <label for="inputFrom">Your Name (From)</label>
+            <input class="input" id="inputFrom" type="text" maxlength="40" placeholder="e.g. Igwe" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="inputYear">Celebration Year</label>
+            <select class="select" id="inputYear"></select>
+          </div>
+          <div class="field">
+            <label for="inputSignoff">Sign-off Line</label>
+            <select class="select" id="inputSignoff">
+              <option value="With love & good vibes,">With love & good vibes,</option>
+              <option value="Cheers to you,">Cheers to you,</option>
+              <option value="Sending loud hugs,">Sending loud hugs,</option>
+              <option value="Always rooting for you,">Always rooting for you,</option>
+              <option value="From my corner to yours,">From my corner to yours,</option>
+              <option value="Stay iconic,">Stay iconic,</option>
+              <option value="Warmest wishes,">Warmest wishes,</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="write" role="tab" type="button">✍️ Write</button>
+          <button class="tab-btn" data-tab="template" role="tab" type="button">🧩 Template</button>
+          <button class="tab-btn" data-tab="random" role="tab" type="button">🎲 76+ Picks</button>
+        </div>
+
+        <div class="tab-pane active" id="pane-write">
+          <div class="field">
+            <label for="inputMsg">
+              <span>Your Message</span>
+              <span id="charCount">0 / 360</span>
+            </label>
+            <textarea class="textarea" id="inputMsg" maxlength="360" placeholder="Write something heartfelt, bold, or hilariously honest for the new year..."></textarea>
+          </div>
+          <div class="mini-actions">
+            <button class="btn btn-secondary btn-sm" id="btnQuickShuffle" type="button">🎲 Auto-fill Random</button>
+            <button class="btn btn-secondary btn-sm" id="btnClearMsg" type="button">Clear Text</button>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pane-template">
+          <div class="row-2">
+            <div class="field">
+              <label for="tplVibe">Who is it for?</label>
+              <select class="select" id="tplVibe">
+                <option value="friend">Close Friend</option>
+                <option value="family">Family Member</option>
+                <option value="partner">Partner / Bae</option>
+                <option value="colleague">Colleague / Boss</option>
+                <option value="mentor">Mentor / Hero</option>
+                <option value="everyone">Group / Everyone</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tplStyle">Template Style</label>
+              <select class="select" id="tplStyle">
+                <option value="classic">Classic Warm</option>
+                <option value="hype">Loud & Hype</option>
+                <option value="funny">Witty & Funny</option>
+                <option value="gratitude">Deep Gratitude</option>
+                <option value="short">Short & Punchy</option>
+                <option value="manifest">Big Goals</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" id="btnGenerateTemplate" type="button">✨ Generate from Template</button>
+          <p class="helper-note">Uses your recipient name, year, and selected mood, then you can tweak every word in the Write tab.</p>
+        </div>
+
+        <div class="tab-pane" id="pane-random">
+          <div class="field">
+            <label for="randCat">Category Filter</label>
+            <select class="select" id="randCat"></select>
+          </div>
+          <div class="mini-actions">
+            <button class="btn btn-primary flex-1" id="btnRollMsg" type="button">🎲 Roll Random Message</button>
+            <button class="btn btn-secondary" id="btnOpenLibrary" type="button">📚 Browse All 76</button>
+          </div>
+          <p class="helper-note" id="poolInfo">Smart shuffle cycles through every message before repeating.</p>
+        </div>
+
+        <div class="send-box">
+          <button class="btn btn-primary btn-block" id="btnSendCard" type="button">🚀 Send & Save Card</button>
+          <div class="share-grid">
+            <button class="btn btn-secondary btn-sm" id="btnCopyLink" type="button">🔗 Copy Link</button>
+            <button class="btn btn-secondary btn-sm" id="btnShareNative" type="button">📲 Share</button>
+            <button class="btn btn-secondary btn-sm" id="btnDownloadPng" type="button">🖼️ Save PNG</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="shelf" aria-label="Saved cards in your browser">
+      <div class="shelf-head">
+        <div>
+          <h2>Saved & Sent Cards</h2>
+          <span class="shelf-sub" id="shelfSub">Stored safely on your device browser only.</span>
+        </div>
+        <span class="status-pill" id="storageBadge">🍪 Asking preference...</span>
+      </div>
+      <div id="savedGrid" class="saved-grid"></div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="igwe-sign">from Igwe. <span class="hand-tag">(Built by hand)</span></div>
+      <div class="footer-note" id="footerYearNote"></div>
+    </footer>
+  </div>
+
+  <div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Browser cookie and session preferences">
+    <div class="cookie-title">🍪 Quick check: want cookies for real, or just for fun?</div>
+    <p class="cookie-copy">This page has no backend server, so everything stays inside your browser. Choose whether to save your drafts, themes, and sent cards persistently, keep them just for this tab, or run cookie-free.</p>
+    <div class="cookie-btns">
+      <button class="btn btn-primary btn-sm" id="btnCookieReal" type="button">🍪 Real Cookies (Save Session)</button>
+      <button class="btn btn-secondary btn-sm" id="btnCookieFun" type="button">🎉 Just For Fun (Tab Only)</button>
+      <button class="btn btn-secondary btn-sm" id="btnCookieNone" type="button">🚫 No Cookies</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="libraryModal" role="dialog" aria-modal="true" aria-label="Browse all New Year messages">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Pick from <span id="libCount">76</span> Messages</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseLib" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <input class="input" id="libSearch" type="search" placeholder="Search vibes (coffee, peace, loud, win, family...)" />
+        <div class="cat-pills" id="libCats"></div>
+        <div class="msg-list" id="libList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cookieModal" role="dialog" aria-modal="true" aria-label="Cookie Jar and session settings">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🍪 Your Cookie Jar</h3>
+        <button class="btn btn-secondary btn-sm" id="btnCloseCookie" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="cookieStatusDesc"></p>
+        <div class="mini-actions">
+          <button class="btn btn-primary btn-sm" id="btnModalReal" type="button">Real Cookies (Save)</button>
+          <button class="btn btn-secondary btn-sm" id="btnModalFun" type="button">Just For Fun (Tab)</button>
+          <button class="btn btn-secondary btn-sm" id="btnModalNone" type="button">No Cookies</button>
+        </div>
+        <hr class="modal-divider" />
+        <div class="cookie-row">
+          <span class="cookie-stat" id="virtualCookieStat">Virtual cookies served: 0</span>
+          <button class="btn btn-secondary btn-sm" id="btnBakeCookie" type="button">🍪 Eat a Fun Cookie</button>
+        </div>
+        <button class="btn btn-secondary btn-sm self-start" id="btnWipeData" type="button">🗑️ Clear Saved Cards & Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
