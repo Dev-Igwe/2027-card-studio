@@ -451,16 +451,24 @@
   }
 
   function buildShareUrl() {
+    const cleanTo = (state.to || "").trim() || "You";
+    const cleanFrom = cleanSenderName(state.from) || "A Friend";
     const payload = {
       t: state.theme,
-      to: state.to,
-      fr: cleanSenderName(state.from),
+      to: cleanTo,
+      fr: cleanFrom,
       y: state.year,
       s: state.signoff,
       m: state.msg
     };
-    const base = window.location.href.split("#")[0];
-    return `${base}#card=${encodeCard(payload)}`;
+    const base = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams({
+      to: cleanTo,
+      fr: cleanFrom,
+      y: String(state.year),
+      card: encodeCard(payload)
+    });
+    return `${base}?${params.toString()}`;
   }
 
   function formatShortDate(ts) {
@@ -625,7 +633,6 @@
       const cx = e.clientX || rect.left + rect.width / 2;
       const cy = e.clientY || rect.top + rect.height / 2;
 
-      // Freeze balloon at its exact screen position so pop animation plays right under your finger
       b.style.top = `${rect.top}px`;
       b.style.left = `${rect.left}px`;
       b.style.bottom = "auto";
@@ -1070,10 +1077,13 @@
   }
 
   function checkIncomingHash() {
+    const params = new URLSearchParams(window.location.search);
+    const queryCard = params.get("card");
     const hash = window.location.hash || "";
-    if (!hash.startsWith("#card=")) return false;
+    const encoded = queryCard || (hash.startsWith("#card=") ? hash.slice(6) : "");
+    if (!encoded) return false;
     try {
-      const data = decodeCard(hash.slice(6));
+      const data = decodeCard(encoded);
       if (!data || !data.m) return false;
       state.theme = getThemeObj(data.t).id;
       state.to = String(data.to || "You").slice(0, 40);
@@ -1230,7 +1240,7 @@
     const oldFrom = cleanSenderName(state.from);
     state.to = oldFrom || "Friend";
     state.from = "";
-    history.replaceState(null, "", window.location.href.split("#")[0]);
+    history.replaceState(null, "", window.location.origin + window.location.pathname);
     el.receivedBanner.classList.remove("show");
     syncInputsFromState();
     syncCardPreview();
@@ -1305,7 +1315,6 @@
   /* ================= INIT ================= */
   const isReceivedCard = checkIncomingHash();
   if (!isReceivedCard && loaded.hadStored) {
-    // Always roll a different theme and message on every refresh/re-entry
     state.theme = pickRandomTheme(state.theme).id;
     state.msg = pickRandomRawMessage(state.msg).text;
   }
