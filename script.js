@@ -245,7 +245,7 @@
   const defaultState = () => ({
     theme: "midnight-gold",
     to: "My Favorite Human",
-    from: "Igwe",
+    from: "",
     year: targetYear,
     signoff: "With love & good vibes,",
     msg: MESSAGES[0].text,
@@ -401,6 +401,15 @@
     return THEMES.find(t => t.id === id) || THEMES[0];
   }
 
+  function cleanSenderName(name) {
+    return (name || "").trim().replace(/^from\s+/i, "");
+  }
+
+  function formatSenderLine(name) {
+    const cleaned = cleanSenderName(name);
+    return `From ${cleaned || "A Friend"}`;
+  }
+
   function encodeCard(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = "";
@@ -420,7 +429,7 @@
     const payload = {
       t: state.theme,
       to: state.to,
-      fr: state.from,
+      fr: cleanSenderName(state.from),
       y: state.year,
       s: state.signoff,
       m: state.msg
@@ -660,7 +669,7 @@
   function syncCardPreview() {
     el.cardYear.textContent = state.year;
     el.previewTo.textContent = state.to.trim() || "You";
-    el.previewFrom.textContent = state.from.trim() || "A Friend";
+    el.previewFrom.textContent = formatSenderLine(state.from);
     el.previewSignoff.textContent = state.signoff;
     el.previewMsg.textContent = state.msg.trim() || "Write your New Year wish or roll a random message ✨";
     el.charCount.textContent = `${state.msg.length} / 360`;
@@ -741,7 +750,7 @@
       loadBtn.addEventListener("click", () => {
         state.theme = c.theme || "midnight-gold";
         state.to = c.to;
-        state.from = c.from;
+        state.from = cleanSenderName(c.from);
         state.year = c.year;
         state.signoff = c.signoff || state.signoff;
         state.msg = c.msg;
@@ -968,12 +977,7 @@
 
     c.fillStyle = t.text;
     c.font = '800 46px Georgia, serif';
-    c.fillText(state.from.trim() || "A Friend", 120, 1196);
-
-    c.fillStyle = t.muted;
-    c.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
-    c.textAlign = "right";
-    c.fillText("from Igwe. (Built by hand)", 960, 1218);
+    c.fillText(formatSenderLine(state.from), 120, 1196);
 
     const filename = `new-year-${state.year}-card.png`;
     if (cv.toBlob) {
@@ -1003,7 +1007,7 @@
     const entry = {
       theme: state.theme,
       to: state.to.trim() || "You",
-      from: state.from.trim() || "A Friend",
+      from: cleanSenderName(state.from) || "A Friend",
       year: state.year,
       signoff: state.signoff,
       msg: state.msg.trim() || MESSAGES[0].text,
@@ -1023,7 +1027,7 @@
       if (!data || !data.m) return;
       state.theme = getThemeObj(data.t).id;
       state.to = String(data.to || "You").slice(0, 40);
-      state.from = String(data.fr || "A Friend").slice(0, 40);
+      state.from = cleanSenderName(String(data.fr || "")).slice(0, 40) || "A Friend";
       state.year = Number(data.y) || targetYear;
       state.signoff = String(data.s || "With love & good vibes,").slice(0, 60);
       state.msg = String(data.m).slice(0, 360);
@@ -1172,8 +1176,8 @@
   $("btnDownloadPng").addEventListener("click", downloadCardPng);
 
   $("btnSendBack").addEventListener("click", () => {
-    const oldFrom = state.from;
-    state.to = oldFrom;
+    const oldFrom = cleanSenderName(state.from);
+    state.to = oldFrom || "Friend";
     state.from = "";
     history.replaceState(null, "", window.location.href.split("#")[0]);
     el.receivedBanner.classList.remove("show");
