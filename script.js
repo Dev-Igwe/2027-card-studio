@@ -461,14 +461,13 @@
       s: state.signoff,
       m: state.msg
     };
-    const base = window.location.origin + window.location.pathname;
     const params = new URLSearchParams({
       to: cleanTo,
       fr: cleanFrom,
       y: String(state.year),
       card: encodeCard(payload)
     });
-    return `${base}?${params.toString()}`;
+    return `${window.location.origin}/c?${params.toString()}`;
   }
 
   function formatShortDate(ts) {
@@ -1095,6 +1094,8 @@
       el.receivedTitle.textContent = `🎁 ${state.from} sent a ${state.year} card for ${state.to}!`;
       el.receivedBanner.classList.add("show");
       setTimeout(() => {
+        const cardEl = $("greetingCard");
+        if (cardEl) cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
         launchBalloonVolley(10);
         burstConfetti(window.innerWidth / 2, window.innerHeight * 0.32, 95);
       }, 350);
@@ -1218,16 +1219,18 @@
 
   $("btnShareNative").addEventListener("click", async () => {
     const url = buildShareUrl();
-    const text = `Happy New Year ${state.year}, ${state.to || "friend"}! 🎉 ${state.msg}`;
+    const sender = cleanSenderName(state.from) || "A Friend";
+    const recipient = (state.to || "").trim() || "You";
+    const text = `🎁 From ${sender} to ${recipient} — tap to open your ${state.year} card & pop the balloons ✨`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `Happy New Year ${state.year}!`, text, url });
+        await navigator.share({ title: `From ${sender} to ${recipient} | ${state.year} Card`, text, url });
         saveCurrentCardToShelf("shared");
       } catch {}
     } else {
       try {
-        await navigator.clipboard.writeText(`${text}\n\nOpen your animated card: ${url}`);
-        showToast("Message + link copied (Share API not available here).");
+        await navigator.clipboard.writeText(`${text}\n\n${url}`);
+        showToast("Teaser + link copied!");
       } catch {
         prompt("Copy and send this:", `${text}\n${url}`);
       }
@@ -1240,7 +1243,7 @@
     const oldFrom = cleanSenderName(state.from);
     state.to = oldFrom || "Friend";
     state.from = "";
-    history.replaceState(null, "", window.location.origin + window.location.pathname);
+    history.replaceState(null, "", window.location.origin + "/");
     el.receivedBanner.classList.remove("show");
     syncInputsFromState();
     syncCardPreview();
@@ -1250,7 +1253,8 @@
 
   $("btnSaveReceived").addEventListener("click", () => {
     saveCurrentCardToShelf("received");
-    showToast("Saved this card to your browser shelf! 🎁");
+    downloadCardPng();
+    showToast("Saved & downloading your card PNG! 🖼️");
   });
 
   el.btnSound.addEventListener("click", () => {
