@@ -255,11 +255,13 @@ button { cursor: pointer; }
   to   { opacity: 0.9; transform: scale(1.25); }
 }
 
+/* Balloons float above content (z-index: 15) so taps reach them,
+   while staying below the sticky topbar (25), confetti (40), cookie bar (55), and modals (60). */
 .balloon-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 2;
+  z-index: 15;
   overflow: hidden;
 }
 .balloon {
@@ -270,12 +272,13 @@ button { cursor: pointer; }
   border-radius: 50% 50% 47% 47% / 44% 44% 56% 56%;
   background: radial-gradient(circle at 30% 26%, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.14) 22%, transparent 45%), var(--b-color, #f3c969);
   box-shadow: inset -8px -10px 18px rgba(0, 0, 0, 0.22), 0 8px 20px rgba(0,0,0,0.18);
-  opacity: var(--alpha, 0.88);
+  opacity: var(--alpha, 0.85);
   pointer-events: auto;
-  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
   will-change: transform;
   animation: floatUp var(--rise, 18s) linear forwards, sway var(--sway, 4.2s) ease-in-out infinite alternate;
-  transition: transform 0.12s ease;
 }
 .balloon::before {
   content: "";
@@ -288,6 +291,7 @@ button { cursor: pointer; }
   background: var(--b-color, #f3c969);
   clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
   filter: brightness(0.84);
+  pointer-events: none;
 }
 .balloon::after {
   content: "";
@@ -299,10 +303,11 @@ button { cursor: pointer; }
   background: linear-gradient(to bottom, rgba(255,255,255,0.55), transparent);
   transform-origin: top center;
   animation: stringSway var(--sway, 4.2s) ease-in-out infinite alternate;
+  pointer-events: none;
 }
 .balloon.popped {
   animation: popOut 0.22s ease forwards !important;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 @keyframes floatUp {
   from { transform: translateY(0) translateX(0); }
@@ -318,8 +323,8 @@ button { cursor: pointer; }
 }
 @keyframes popOut {
   0%   { transform: scale(1); opacity: 0.9; }
-  55%  { transform: scale(1.38); opacity: 0.55; }
-  100% { transform: scale(0.1); opacity: 0; }
+  55%  { transform: scale(1.42); opacity: 0.55; }
+  100% { transform: scale(0.08); opacity: 0; }
 }
 
 body.motion-off .star,
@@ -328,10 +333,19 @@ body.motion-off .balloon-layer { display: none; }
 /* ================= LAYOUT ================= */
 .app-shell {
   position: relative;
-  z-index: 5;
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 16px 96px;
+}
+
+.received-banner,
+.hero,
+.theme-ribbon,
+.studio,
+.shelf,
+.site-footer {
+  position: relative;
+  z-index: 2;
 }
 
 .topbar {
@@ -899,14 +913,6 @@ body.motion-off .balloon-layer { display: none; }
   font-weight: 800;
   color: var(--text);
   letter-spacing: -0.01em;
-}
-.site-footer .hand-tag {
-  display: inline-block;
-  margin-left: 4px;
-  color: var(--accent);
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.85rem;
 }
 
 /* ================= COOKIE BAR ================= */
