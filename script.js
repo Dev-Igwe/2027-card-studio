@@ -234,6 +234,7 @@
   };
 
   /* ================= STORAGE & COOKIES ================= */
+  const STATE_VERSION = 3;
   const LS_KEY_MODE = "igwe_ny_cookie_mode";
   const LS_KEY_DATA = "igwe_ny_data_v1";
   const SS_KEY_DATA = "igwe_ny_session_v1";
@@ -242,19 +243,42 @@
   let cookieMode = "unset"; // 'unset' | 'real' | 'fun' | 'none'
   let memoryStore = null;
 
+  function pickRandomTheme(excludeId = null) {
+    const pool = excludeId ? THEMES.filter(t => t.id !== excludeId) : THEMES;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function pickRandomRawMessage(excludeText = null) {
+    const pool = excludeText ? MESSAGES.filter(m => m.text !== excludeText) : MESSAGES;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   const defaultState = () => ({
-    theme: "midnight-gold",
+    v: STATE_VERSION,
+    theme: pickRandomTheme().id,
     to: "My Favorite Human",
     from: "",
     year: targetYear,
     signoff: "With love & good vibes,",
-    msg: MESSAGES[0].text,
+    msg: pickRandomRawMessage().text,
     savedCards: [],
     poppedCount: 0,
     virtualCookies: 0,
     soundOn: false,
     motionOn: true
   });
+
+  function migrateOldState(parsed) {
+    if (!parsed || typeof parsed !== "object") return defaultState();
+    const merged = { ...defaultState(), ...parsed };
+    if (!parsed.v || parsed.v < STATE_VERSION) {
+      if ((merged.from || "").trim().toLowerCase() === "igwe") {
+        merged.from = "";
+      }
+      merged.v = STATE_VERSION;
+    }
+    return merged;
+  }
 
   function setBrowserCookie(val, maxAgeSec) {
     try {
@@ -275,20 +299,21 @@
       if (savedMode === "real") {
         cookieMode = "real";
         const raw = localStorage.getItem(LS_KEY_DATA);
-        if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+        if (raw) return { state: migrateOldState(JSON.parse(raw)), hadStored: true };
       } else {
         const tabMode = sessionStorage.getItem(LS_KEY_MODE);
         if (tabMode === "fun" || tabMode === "none") {
           cookieMode = tabMode;
           const raw = sessionStorage.getItem(SS_KEY_DATA);
-          if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+          if (raw) return { state: migrateOldState(JSON.parse(raw)), hadStored: true };
         }
       }
     } catch {}
-    return defaultState();
+    return { state: defaultState(), hadStored: false };
   }
 
-  let state = loadInitialState();
+  const loaded = loadInitialState();
+  let state = loaded.state;
 
   function persistState() {
     try {
@@ -578,8 +603,8 @@
     const theme = getThemeObj(state.theme);
     const b = document.createElement("div");
     b.className = "balloon";
-    const size = 38 + Math.random() * 34;
-    const left = customLeft !== null ? customLeft : 3 + Math.random() * 92;
+    const size = 40 + Math.random() * 34;
+    const left = customLeft !== null ? customLeft : 3 + Math.random() * 90;
     const color = theme.balloons[Math.floor(Math.random() * theme.balloons.length)];
     const rise = 12 + Math.random() * 11;
     b.style.left = `${left}%`;
@@ -588,19 +613,36 @@
     b.style.setProperty("--rise", `${rise}s`);
     b.style.setProperty("--sway", `${3.2 + Math.random() * 2.4}s`);
     b.style.setProperty("--drift", `${(Math.random() - 0.5) * 90}px`);
-    b.style.setProperty("--alpha", `${0.72 + Math.random() * 0.22}`);
+    b.style.setProperty("--alpha", `${0.76 + Math.random() * 0.2}`);
     b.title = "Pop me!";
 
-    b.addEventListener("pointerdown", (e) => {
-      if (b.classList.contains("popped")) return;
+    const popBalloon = (e) => {
+      if (b.dataset.popped) return;
+      b.dataset.popped = "1";
+      e.stopPropagation();
+
+      const rect = b.getBoundingClientRect();
+      const cx = e.clientX || rect.left + rect.width / 2;
+      const cy = e.clientY || rect.top + rect.height / 2;
+
+      // Freeze balloon at its exact screen position so pop animation plays right under your finger
+      b.style.top = `${rect.top}px`;
+      b.style.left = `${rect.left}px`;
+      b.style.bottom = "auto";
+      b.style.marginLeft = "0";
+      b.style.transform = "none";
       b.classList.add("popped");
+
       state.poppedCount = (state.poppedCount || 0) + 1;
       el.popCounter.textContent = `Balloons popped: ${state.poppedCount}`;
-      burstConfetti(e.clientX, e.clientY, 24, [color, "#ffffff", theme.accent]);
+      burstConfetti(cx, cy, 28, [color, "#ffffff", theme.accent]);
       playPopSound();
       persistState();
       setTimeout(() => b.remove(), 250);
-    });
+    };
+
+    b.addEventListener("pointerdown", popBalloon);
+    b.addEventListener("click", popBalloon);
 
     el.balloonLayer.appendChild(b);
     setTimeout(() => { if (b.parentNode) b.remove(); }, (rise + 1) * 1000);
@@ -608,7 +650,7 @@
 
   function launchBalloonVolley(count = 7) {
     for (let i = 0; i < count; i++) {
-      setTimeout(() => spawnBalloon(6 + Math.random() * 88), i * 160);
+      setTimeout(() => spawnBalloon(5 + Math.random() * 88), i * 160);
     }
   }
 
@@ -693,7 +735,7 @@
       el.storageBadge.textContent = "🍪 Real Cookies Active";
       el.cookieNavLabel.textContent = "Saved";
       el.shelfSub.textContent = "Persisted in localStorage + local cookie on this browser.";
-      el.cookieStatusDesc.textContent = "Real Cookies mode is ON: your card draft, chosen theme, popped balloon count, and saved cards remain here even after you close the browser.";
+      el.cookieStatusDesc.textContent = "Real Cookies mode is ON: your saved cards, popped balloon count, and name stay saved even after you close the browser. Each refresh greets you with a fresh theme and wish.";
     } else if (cookieMode === "fun") {
       el.storageBadge.textContent = "🎉 Fun Mode (Tab Only)";
       el.cookieNavLabel.textContent = "Fun Mode";
@@ -977,7 +1019,15 @@
 
     c.fillStyle = t.text;
     c.font = '800 46px Georgia, serif';
-    c.fillText(formatSenderLine(state.from), 120, 1196);
+    c.fillText(formatSenderLine(state.from), 120, 1196, 480);
+
+    c.fillStyle = t.muted;
+    c.globalAlpha = 0.9;
+    c.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
+    c.textAlign = "right";
+    c.fillText(`© ${state.year} Card Studio · Igwe`, 960, 1196, 340);
+    c.globalAlpha = 1;
+    c.textAlign = "left";
 
     const filename = `new-year-${state.year}-card.png`;
     if (cv.toBlob) {
@@ -1021,10 +1071,10 @@
 
   function checkIncomingHash() {
     const hash = window.location.hash || "";
-    if (!hash.startsWith("#card=")) return;
+    if (!hash.startsWith("#card=")) return false;
     try {
       const data = decodeCard(hash.slice(6));
-      if (!data || !data.m) return;
+      if (!data || !data.m) return false;
       state.theme = getThemeObj(data.t).id;
       state.to = String(data.to || "You").slice(0, 40);
       state.from = cleanSenderName(String(data.fr || "")).slice(0, 40) || "A Friend";
@@ -1038,7 +1088,10 @@
         launchBalloonVolley(10);
         burstConfetti(window.innerWidth / 2, window.innerHeight * 0.32, 95);
       }, 350);
-    } catch {}
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /* ================= EVENT WIRING ================= */
@@ -1065,8 +1118,7 @@
   });
 
   $("btnRandomTheme").addEventListener("click", () => {
-    const others = THEMES.filter(t => t.id !== state.theme);
-    const pick = others[Math.floor(Math.random() * others.length)];
+    const pick = pickRandomTheme(state.theme);
     setTheme(pick.id, true);
     showToast(`Theme: ${pick.name} 🎨`);
   });
@@ -1079,8 +1131,7 @@
   });
 
   $("btnSurpriseAll").addEventListener("click", () => {
-    const others = THEMES.filter(t => t.id !== state.theme);
-    const t = others[Math.floor(Math.random() * others.length)];
+    const t = pickRandomTheme(state.theme);
     const m = getRandomMessage("All");
     state.msg = m.text;
     el.inputMsg.value = m.text;
@@ -1252,7 +1303,13 @@
   });
 
   /* ================= INIT ================= */
-  checkIncomingHash();
+  const isReceivedCard = checkIncomingHash();
+  if (!isReceivedCard && loaded.hadStored) {
+    // Always roll a different theme and message on every refresh/re-entry
+    state.theme = pickRandomTheme(state.theme).id;
+    state.msg = pickRandomRawMessage(state.msg).text;
+  }
+
   initStars();
   populateCategories();
   renderThemeChips();
@@ -1263,7 +1320,7 @@
   updateCookieUI();
   updateCountdown();
   setInterval(updateCountdown, 1000);
-  el.footerYearNote.textContent = `Ringing in ${targetYear} • Zero trackers • Works offline`;
+  el.footerYearNote.textContent = `Ringing in ${targetYear} • Zero trackers • Browser-only storage`;
 
   if (cookieMode === "unset") {
     setTimeout(() => el.cookieBanner.classList.add("show"), 900);
