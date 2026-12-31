@@ -1221,7 +1221,7 @@
     const url = buildShareUrl();
     const sender = cleanSenderName(state.from) || "A Friend";
     const recipient = (state.to || "").trim() || "You";
-    const text = `🎁 From ${sender} to ${recipient} — tap to open your ${state.year} card & pop the balloons ✨`;
+        const text = `🎁 From ${sender} to ${recipient} — tap to open your ${state.year} card & pop the balloons ✨\n\n`;
     if (navigator.share) {
       try {
         await navigator.share({ title: `From ${sender} to ${recipient} | ${state.year} Card`, text, url });
